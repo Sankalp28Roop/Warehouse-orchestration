@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogisTech Warehouse Orchestration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .bin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .bin {
+            background: linear-gradient(135deg, #e0e7ff 0%, #cfd9ff 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .bin:hover {
+            transform: scale(1.05);
+        }
+        
+        .bin.occupied {
+            background: linear-gradient(135deg, #fecaca 0%, #fca5a5 100%);
+        }
+        
+        .bin-id {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        
+        .bin.occupied .bin-id {
+            color: #dc2626;
+        }
+        
+        .log-entry {
+            background: #f9fafb;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 0.9em;
+        }
+        
+        .log-entry.bin_assignment {
+            border-left-color: #10b981;
+        }
+        
+        .log-entry.truck_loading {
+            border-left-color: #3b82f6;
+        }
+        
+        .log-entry.rollback {
+            border-left-color: #ef4444;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+        
+        .message {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        
+        .message.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+        
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+        
+        .logs-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin: 15px 0;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #374151;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏭 LogisTech Warehouse Orchestration</h1>
+            <p class="subtitle">Real-time Package Management & Truck Loading System</p>
+        </header>
+        
+        <div class="card" style="margin-bottom: 20px;">
+            <button class="btn" onclick="initializeSystem()">🚀 Initialize System</button>
+            <button class="btn btn-success" onclick="refreshAll()">🔄 Refresh All</button>
+            <div id="init-message"></div>
+        </div>
+        
+        <div class="grid">
+            <!-- Package Management -->
+            <div class="card">
+                <h2>📦 Package Management</h2>
+                <div class="form-group">
+                    <label>Package Size:</label>
+                    <input type="number" id="package-size" value="50" min="1" max="200">
+                </div>
+                <div class="form-group">
+                    <label>Destination:</label>
+                    <input type="text" id="package-destination" value="New York">
+                </div>
+                <div class="form-group">
+                    <label>Fragile Bundle ID (optional):</label>
+                    <input type="text" id="package-bundle" placeholder="Leave empty for none">
+                </div>
+                <button class="btn" onclick="createPackage()">Create & Queue Package</button>
+                <button class="btn btn-secondary" onclick="processPackage()">Process Next Package</button>
+                <div id="package-message"></div>
+            </div>
+            
+            <!-- Truck Loading -->
+            <div class="card">
+                <h2>🚚 Truck Loading</h2>
+                <div class="form-group">
+                    <label>Truck ID:</label>
+                    <input type="text" id="truck-id" value="TRUCK-001">
+                </div>
+                <div class="form-group">
+                    <label>Truck Capacity:</label>
+                    <input type="number" id="truck-capacity" value="200" min="50" max="1000">
+                </div>
+                <div class="form-group">
+                    <label>Number of Packages:</label>
+                    <input type="number" id="num-packages" value="5" min="1" max="20">
+                </div>
+                <button class="btn" onclick="loadTruck()">Load Truck</button>
+                <button class="btn btn-secondary" onclick="rollbackTruck()">Rollback Last 2</button>
+                <div id="truck-message"></div>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="card">
+            <h2>📊 System Statistics</h2>
+            <div class="stats" id="stats-container">
+                <div class="stat-box">
+                    <div class="stat-value" id="stat-bins">0</div>
+                    <div class="stat-label">Total Bins</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="stat-occupied">0</div>
+                    <div class="stat-label">Occupied</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="stat-queue">0</div>
+                    <div class="stat-label">Queue Size</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="stat-stack">0</div>
+                    <div class="stat-label">Stack Size</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <!-- Storage Bins -->
+            <div class="card">
+                <h2>🗄️ Storage Bins</h2>
+                <div class="bin-grid" id="bins-container">
+                    <p>Initialize system to see bins</p>
+                </div>
+            </div>
+            
+            <!-- Operation Logs -->
+            <div class="card">
+                <h2>📝 Recent Operations</h2>
+                <div class="logs-container" id="logs-container">
+                    <p>No operations yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function showMessage(elementId, message, isSuccess) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = `<div class="message ${isSuccess ? 'success' : 'error'}">${message}</div>`;
+            setTimeout(() => el.innerHTML = '', 5000);
+        }
+        
+        async function initializeSystem() {
+            try {
+                const response = await fetch('/api/initialize', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('init-message', '✓ ' + data.message, true);
+                    refreshAll();
+                } else {
+                    showMessage('init-message', '✗ ' + data.error, false);
+                }
+            } catch (error) {
+                showMessage('init-message', '✗ Error: ' + error.message, false);
+            }
+        }
+        
+        async function createPackage() {
+            const size = document.getElementById('package-size').value;
+            const destination = document.getElementById('package-destination').value;
+            const bundle = document.getElementById('package-bundle').value;
+            
+            try {
+                const response = await fetch('/api/packages/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        size: parseFloat(size),
+                        destination: destination,
+                        fragile_bundle_id: bundle || null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('package-message', 
+                        `✓ Package ${data.package.tracking_id} created! Queue size: ${data.queue_size}`, true);
+                    refreshStats();
+                } else {
+                    showMessage('package-message', '✗ ' + data.error, false);
+                }
+            } catch (error) {
+                showMessage('package-message', '✗ Error: ' + error.message, false);
+            }
+        }
+        
+        async function processPackage() {
+            try {
+                const response = await fetch('/api/packages/process', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('package-message', 
+                        `✓ Package ${data.package.tracking_id} assigned to ${data.bin.bin_id}`, true);
+                    refreshAll();
+                } else {
+                    showMessage('package-message', '✗ ' + data.error, false);
+                }
+            } catch (error) {
+                showMessage('package-message', '✗ Error: ' + error.message, false);
+            }
+        }
+        
+        async function loadTruck() {
+            const truckId = document.getElementById('truck-id').value;
+            const capacity = document.getElementById('truck-capacity').value;
+            const numPackages = document.getElementById('num-packages').value;
+            
+            // Generate random packages
+            const packages = [];
+            const destinations = ['New York', 'Boston', 'Chicago', 'Seattle', 'Miami', 'Dallas'];
+            for (let i = 0; i < parseInt(numPackages); i++) {
+                packages.push({
+                    size: Math.floor(Math.random() * 80) + 20,
+                    destination: destinations[Math.floor(Math.random() * destinations.length)]
+                });
+            }
+            
+            try {
+                const response = await fetch('/api/truck/load', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        truck_id: truckId,
+                        capacity: parseFloat(capacity),
+                        packages: packages
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('truck-message', 
+                        `✓ Loaded ${data.loaded_packages.length} packages. Utilization: ${data.truck.utilization}%`, true);
+                    refreshAll();
+                } else {
+                    showMessage('truck-message', '✗ ' + data.error, false);
+                }
+            } catch (error) {
+                showMessage('truck-message', '✗ Error: ' + error.message, false);
+            }
+        }
+        
+        async function rollbackTruck() {
+            const truckId = document.getElementById('truck-id').value;
+            const capacity = document.getElementById('truck-capacity').value;
+            
+            try {
+                const response = await fetch('/api/truck/rollback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        truck_id: truckId,
+                        capacity: parseFloat(capacity),
+                        n: 2
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('truck-message', 
+                        `✓ Rolled back ${data.removed_packages.length} packages. Stack size: ${data.stack_size}`, true);
+                    refreshAll();
+                } else {
+                    showMessage('truck-message', '✗ ' + data.error, false);
+                }
+            } catch (error) {
+                showMessage('truck-message', '✗ Error: ' + error.message, false);
+            }
+        }
+        
+        async function refreshBins() {
+            try {
+                const response = await fetch('/api/bins');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const container = document.getElementById('bins-container');
+                    container.innerHTML = data.bins.map(bin => `
+                        <div class="bin ${bin.occupied ? 'occupied' : ''}">
+                            <div class="bin-id">${bin.bin_id}</div>
+                            <div>Capacity: ${bin.capacity}</div>
+                            <div>Location: ${bin.location}</div>
+                            <div style="margin-top: 5px; font-size: 0.9em;">
+                                ${bin.occupied ? '🔴 Occupied' : '🟢 Available'}
+                            </div>
+                            ${bin.current_package ? `<div style="font-size: 0.8em; margin-top: 5px;">${bin.current_package}</div>` : ''}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error refreshing bins:', error);
+            }
+        }
+        
+        async function refreshLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const container = document.getElementById('logs-container');
+                    if (data.logs.length === 0) {
+                        container.innerHTML = '<p>No operations yet</p>';
+                    } else {
+                        container.innerHTML = data.logs.map(log => `
+                            <div class="log-entry ${log.operation_type}">
+                                <strong>${log.operation_type}</strong> - ${log.tracking_id}<br>
+                                Status: ${log.status} | ${new Date(log.timestamp).toLocaleString()}
+                                ${log.bin_id ? `<br>Bin: ${log.bin_id}` : ''}
+                                ${log.truck_id ? `<br>Truck: ${log.truck_id}` : ''}
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('Error refreshing logs:', error);
+            }
+        }
+        
+        async function refreshStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('stat-bins').textContent = data.stats.total_bins;
+                    document.getElementById('stat-occupied').textContent = data.stats.occupied_bins;
+                    document.getElementById('stat-queue').textContent = data.stats.queue_size;
+                    document.getElementById('stat-stack').textContent = data.stats.stack_size;
+                }
+            } catch (error) {
+                console.error('Error refreshing stats:', error);
+            }
+        }
+        
+        function refreshAll() {
+            refreshBins();
+            refreshLogs();
+            refreshStats();
+        }
+        
+        // Auto-refresh every 5 seconds
+        setInterval(refreshAll, 5000);
+    </script>
+</body>
+</html>
